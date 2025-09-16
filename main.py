@@ -7,6 +7,7 @@ from functions.get_files_info import schema_get_files_info
 from functions.get_file_content import schema_get_file_content
 from functions.write_file import schema_write_file
 from functions.run_python_file import schema_run_python_file
+from functions.call_function import call_function
 
 load_dotenv("key.env")
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -44,6 +45,9 @@ def main():
     types.Content(role="user", parts=[types.Part(text=user_prompt)]),
     ]
     cli_flags = input_args[:1:-1]
+    if "--verbose" in cli_flags:
+        verbose = True
+    else: verbose = False
     response = client.models.generate_content(
         model='gemini-2.0-flash-001', 
         contents=messages, 
@@ -54,12 +58,18 @@ def main():
     )
     if len(response.function_calls) > 0:
         for function_call_part in response.function_calls:
-            print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+            # print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+            function_call_result = call_function(function_call_part, verbose = verbose)
+            if len(function_call_result.parts) < 1:
+                raise Exception("fatal error, no function response")
+            if verbose == True:
+                print(f"-> {function_call_result.parts[0].function_response.response}")
+            
     else:
         print(response.text)
     prompt_tokens = response.usage_metadata.prompt_token_count
     response_tokens = response.usage_metadata.candidates_token_count
-    if "--verbose" in cli_flags:
+    if verbose == True:
         print(f"User prompt: {user_prompt}")
         print(f"Prompt tokens: {prompt_tokens}")
         print(f"Response tokens: {response_tokens}")
