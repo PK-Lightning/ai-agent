@@ -16,7 +16,6 @@ def call_function(function_call_part, verbose=False):
         'run_python_file': run_python_file, #('./calculator', **function_call_part.args),        
     }
     function_result = functions.get(function_call_part.name)('./calculator', **function_call_part.args)
-    print(function_result)
     if function_call_part.name not in functions:
         return types.Content(
             role="tool",
